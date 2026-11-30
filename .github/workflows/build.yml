@@ -105,12 +105,13 @@ jobs:
           [ ${#loaders[@]} -gt 0 ] || { echo "No loader module found"; exit 1; }
           echo "loaders=[$(IFS=,; echo "${loaders[*]}")]" >> "$GITHUB_OUTPUT"
 
-      # setup-java leaves each JDK in JAVA_HOME_<version>_X64, where Gradle
-      # does not look for toolchains on its own.
+      # setup-java leaves each JDK in JAVA_HOME_<version>_<arch>, where Gradle
+      # does not look for toolchains on its own. RUNNER_ARCH (X64, ARM64) is
+      # that suffix, so an ARM runner works too.
       - name: Build
         env:
           JAVA: ${{ steps.gradle_props.outputs.java_version }}
-        run: ./gradlew build "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${JAVA}_X64"
+        run: ./gradlew build "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${JAVA}_${RUNNER_ARCH}"
 
       # Named exactly: a glob would also pick up the sources and javadoc jars.
       - name: Collect jars

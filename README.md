@@ -120,7 +120,7 @@ When the token expires, the release fails at that step: create a new one and rep
 
 All actions are pinned by commit SHA. Dependabot keeps them and the Gradle wrapper current on every branch listed in `.github/dependabot.yml`.
 
-**`build.yml`** builds every push, whatever the branch is called, and every pull request from a fork (one from a branch of this repository was already built by its push, and shows that run), and uploads the jars as an artifact. It reads the jar names, the loaders and both Java versions from the branch itself (it installs the JDK the mod is compiled for and the one Gradle runs on), so it is the same file on every branch. It also publishes:
+**`build.yml`** builds every push, whatever the branch is called, and every pull request from a fork (one from a branch of this repository was already built by its push, and shows that run), and uploads the jars as an artifact. It reads the jar names, the loaders and both Java versions from the branch itself (it installs the JDK the mod is compiled for and the one Gradle runs on), so it is the same file on every branch, and it runs on x64 and ARM runners alike. It also publishes:
 
 | To | When | Needs |
 |---|---|---|
@@ -135,9 +135,10 @@ All actions are pinned by commit SHA. Dependabot keeps them and the Gradle wrapp
 **`release.yml`** runs on a tag such as `v1.0.0+mc1.21.1`:
 
 1. It checks that the tag matches the branch's `mod_version` and `minecraft_version`, and that `changelogs/changelog-1.0.0.md` exists.
-2. It creates a GitHub Release with the jars, using that file as its text. A hyphen in the version (`1.0.0-beta.1`) marks a prerelease.
-3. If the `MAVEN_URL` variable is set, it also publishes to Maven, with the `MAVEN_USERNAME` and `MAVEN_PASSWORD` secrets if the repository needs them.
-4. If the `MAVEN_PAGES_REPO` variable is set, it also publishes to that Maven repository on GitHub Pages (see above). A version already there is refused rather than replaced, and if another mod published at the same moment, the push retries on top of it.
+2. It builds the jars, once: the Maven steps below publish what that build made.
+3. If the `MAVEN_URL` variable is set, it publishes to Maven, with the `MAVEN_USERNAME` and `MAVEN_PASSWORD` secrets if the repository needs them.
+4. If the `MAVEN_PAGES_REPO` variable is set, it publishes to that Maven repository on GitHub Pages (see above). A version already there is left as it was, so a re-run skips it. Releases pushing there at the same moment (other mods, or this one tagged on every branch at once) never lose each other's versions: a refused push publishes again on top of what the others published. Gradle never sees the token.
+5. It creates a GitHub Release with the jars, using the changelog as its text. A hyphen in the version (`1.0.0-beta.1`) marks a prerelease. It does even if a Maven step failed: the run still fails, to be re-run.
 
 The issue templates and `dependabot.yml` only take effect on the repository's default branch.
 
