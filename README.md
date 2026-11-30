@@ -61,7 +61,7 @@ Each loader has two entry points: one that runs on both sides (`ExampleModFabric
 - The client runs always play as `Dev`, so worlds and inventories carry over between runs.
 - To test against other mods, drop their jars into the run's `mods/` folder. On the 1.21.x branches, Fabric Loader remaps them on the fly.
 - Or declare them with `localRuntime`: in the dev runs, but never in the published metadata. On Fabric it comes with Loom (`modLocalRuntime` on 1.21.x); on NeoForge it is set up as in the MDK.
-- `./gradlew :neoforge:runData` runs the data generators into `neoforge/src/generated/resources/`.
+- `./gradlew :neoforge:runData` runs the data generators into `common/src/generated/resources/`, which ships in both loaders' jars: the providers are registered in `neoforge/` (on `GatherDataEvent`), but the recipes, tags, loot tables, models and lang files they generate reach Fabric players too. Keep NeoForge-only data out of them: Fabric ignores a recipe's `neoforge:conditions` and loads the recipe regardless.
 - `./gradlew :neoforge:runGameTestServer` runs every registered game test and exits; it fails when the mod has none.
 - Blockbench projects (`*.bbmodel`) and the data generators' `.cache` can sit among the resources: no jar includes them, and git ignores the `.cache`. The generated JSON is checked out with LF on every platform, as the generators write it, so a run that changes nothing leaves nothing to commit.
 
