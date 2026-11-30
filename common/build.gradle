@@ -38,6 +38,11 @@ dependencies {
     // compileOnly("maven.modrinth:some-mod:1.0.0-neoforge") { transitive = false }
 }
 
+// What the data generators write (./gradlew :neoforge:runData, see
+// neoforge/build.gradle). Here rather than in neoforge/, so both loaders'
+// jars get the recipes, tags, loot tables, models and lang files.
+sourceSets.main.resources.srcDir('src/generated/resources')
+
 // What the loader modules pull in (see multiloader-loader.gradle).
 configurations {
     commonJava {
@@ -52,7 +57,9 @@ configurations {
 
 artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
-    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+    // src/main/resources and src/generated/resources. The generated one need
+    // not exist yet: a missing folder copies nothing.
+    sourceSets.main.resources.srcDirs.each { commonResources it }
 }
 
 // The mcgradleconventions loader attribute: tells which loader each variant
