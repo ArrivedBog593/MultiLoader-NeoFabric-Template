@@ -9,3 +9,8 @@ gradlew text eol=lf
 
 *.jar binary
 *.png binary
+
+# The data generators write LF on every platform: checked out as CRLF, their
+# output would show as changed after every run when only line endings
+# differ. As in the NeoForge MDK.
+**/src/generated/**/*.json text eol=lf
