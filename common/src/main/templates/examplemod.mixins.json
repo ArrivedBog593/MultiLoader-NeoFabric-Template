@@ -1,11 +1,11 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.example.examplemod.fabric.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "package": "com.example.examplemod.mixin",
+  "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [],
   "client": [
-    "TitleScreenMixin"
+    "MinecraftMixin"
   ],
   "server": [],
   "injectors": {
