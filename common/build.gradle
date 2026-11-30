@@ -61,24 +61,3 @@ artifacts {
     // not exist yet: a missing folder copies nothing.
     sourceSets.main.resources.srcDirs.each { commonResources it }
 }
-
-// The mcgradleconventions loader attribute: tells which loader each variant
-// and classpath is for, so Gradle never picks another loader's variant of a
-// dependency, and a mod depending on this one gets the right jar.
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
-    configurations.named(variant) {
-        attributes {
-            attribute(loaderAttribute, 'common')
-        }
-    }
-}
-sourceSets.configureEach {
-    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
-        configurations.named(variant) {
-            attributes {
-                attribute(loaderAttribute, 'common')
-            }
-        }
-    }
-}
