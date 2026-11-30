@@ -99,7 +99,19 @@ Every variant carries the `io.github.mcgradleconventions.loader` attribute (`com
 `maven-publish` publishes every module (`<mod_id>-common`, `<mod_id>-fabric`, `<mod_id>-neoforge`) with its sources and javadoc jars:
 
 - `./gradlew publishToMavenLocal` puts them in `~/.m2`.
-- `./gradlew publish` sends them to the repository in the `modMavenUrl` Gradle property. Add `modMavenUsername` and `modMavenPassword` if that repository needs them. Set these in `~/.gradle/gradle.properties` or as `ORG_GRADLE_PROJECT_*` environment variables, never in the repository's `gradle.properties`.
+- `./gradlew publish` sends them to the repository in the `modMavenUrl` Gradle property. Add `modMavenUsername` and `modMavenPassword` if that repository needs them. Set these in `~/.gradle/gradle.properties` or as `ORG_GRADLE_PROJECT_*` environment variables, never in the repository's `gradle.properties`. A `file://` URL writes the repository into a folder.
+
+### A Maven repository on GitHub Pages
+
+A Maven repository is only files in folders, so a public GitHub repository served by GitHub Pages can be one, for free, and for every mod you make: each mod has its own folders, by group and artifact id. `release.yml` fills it on each release. Once:
+
+1. Create a public repository, for example `<you>/maven`, with a README so it is not empty.
+2. In its **Settings → Pages**, deploy from the branch `main`, folder `/ (root)`. It is served at `https://<you>.github.io/maven/`.
+3. Create a fine-grained personal access token with **Contents: Read and write** on that repository alone, with the longest expiration offered.
+
+Then, in each mod's repository, under **Settings → Secrets and variables → Actions**: the secret `MAVEN_PAGES_TOKEN` (that token) and the variable `MAVEN_PAGES_REPO` (`<you>/maven`). Mods depending on yours declare `maven { url = "https://<you>.github.io/maven" }` and ask for `<mod_group_id>:<mod_id>-<loader>:<mod_version>+mc<minecraft_version>`.
+
+When the token expires, the release fails at that step: create a new one and replace the secret in each mod.
 
 ## GitHub Actions
 
@@ -122,6 +134,7 @@ All actions are pinned by commit SHA. Dependabot keeps them and the Gradle wrapp
 1. It checks that the tag matches the branch's `mod_version` and `minecraft_version`, and that `changelogs/changelog-1.0.0.md` exists.
 2. It creates a GitHub Release with the jars, using that file as its text. A hyphen in the version (`1.0.0-beta.1`) marks a prerelease.
 3. If the `MAVEN_URL` variable is set, it also publishes to Maven, with the `MAVEN_USERNAME` and `MAVEN_PASSWORD` secrets if the repository needs them.
+4. If the `MAVEN_PAGES_REPO` variable is set, it also publishes to that Maven repository on GitHub Pages (see above). A version already there is refused rather than replaced, and if another mod published at the same moment, the push retries on top of it.
 
 The issue templates and `dependabot.yml` only take effect on the repository's default branch.
 
