@@ -49,8 +49,10 @@ fi
 [ ${#branches[@]} -gt 0 ] || { echo "No branches to check: name them, or list them in .github/dependabot.yml."; exit 2; }
 
 status=0
+compared=0
 for branch in "${branches[@]}"; do
   [ "$branch" = "$base" ] && continue
+  compared=$((compared + 1))
   if ! git rev-parse --verify -q "refs/heads/$branch" > /dev/null; then
     echo "$branch: no such local branch"
     status=1
@@ -68,4 +70,7 @@ for branch in "${branches[@]}"; do
     status=1
   fi
 done
+if [ $compared -eq 0 ]; then
+  echo "$base is the only branch to check: nothing to compare it with."
+fi
 exit $status
