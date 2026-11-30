@@ -29,7 +29,7 @@ From 1.21.11 on, `neoforge.mods.toml` has no `modLoader` and `loaderVersion`, as
 3. Rename the package `com.example.examplemod` in the three modules, and update everything that names it:
    - `Constants.MOD_ID` and `MOD_NAME`;
    - the `package` in the three `*.mixins.json`;
-   - the entry point in `fabric/src/main/templates/fabric.mod.json`;
+   - both entry points (`main` and `client`) in `fabric/src/main/templates/fabric.mod.json`;
    - both files in `META-INF/services/` (their name and their content).
 4. Rename the files and folders named after the mod id: `examplemod.mixins.json`, `examplemod.fabric.mixins.json`, `examplemod.neoforge.mixins.json` and `common/src/main/resources/assets/examplemod/`.
 5. Replace `LICENSE` (the template's own, CC0) with your mod's, and `assets/<mod_id>/icon.png` with your icon.
@@ -44,13 +44,15 @@ build-logic/   convention plugins, shared by every module
   multiloader-loader.gradle   compiles common/ into each loader's jar and
                               generates the mod metadata
 common/        the shared code: compiled against plain Minecraft (NeoForm)
-fabric/        Fabric entry point, Fabric-only mixins, fabric.mod.json
-neoforge/      NeoForge entry point, NeoForge-only mixins, neoforge.mods.toml
+fabric/        Fabric entry points, Fabric-only mixins, fabric.mod.json
+neoforge/      NeoForge entry points, NeoForge-only mixins, neoforge.mods.toml
 changelogs/    one changelog-<version>.md per release (read by the workflows)
 run/           game directories of the dev runs (not in git)
 ```
 
 `common/` has no loader API on its classpath, so using one by mistake fails to compile instead of crashing on the other loader. What each loader does differently goes through an interface in `common/` with an implementation per loader, found by Java's `ServiceLoader` (see `Services` and `IPlatformHelper`).
+
+Each loader has two entry points: one that runs on both sides (`ExampleModFabric`, `ExampleModNeoForge`), which calls `CommonClass.init()`, and one that runs on the client only (`ExampleModFabricClient`, the `client` entry point in `fabric.mod.json`; `ExampleModNeoForgeClient`, a `@Mod` with `dist = Dist.CLIENT`), which calls `CommonClientClass.init()`. Client-only classes (`Minecraft`, screens, renderers, key mappings) belong behind the client ones: a dedicated server does not have them, and crashes on loading a class that uses them.
 
 ## Building and running
 
@@ -61,7 +63,7 @@ run/           game directories of the dev runs (not in git)
 - Or declare them with `localRuntime`: in the dev runs, but never in the published metadata. On Fabric it comes with Loom (`modLocalRuntime` on 1.21.x); on NeoForge it is set up as in the MDK.
 - `./gradlew :neoforge:runData` runs the data generators into `neoforge/src/generated/resources/`.
 - `./gradlew :neoforge:runGameTestServer` runs every registered game test and exits; it fails when the mod has none.
-- Blockbench projects (`*.bbmodel`) and the data generators' `.cache` can sit among the resources: no jar includes them.
+- Blockbench projects (`*.bbmodel`) and the data generators' `.cache` can sit among the resources: no jar includes them, and git ignores the `.cache`. The generated JSON is checked out with LF on every platform, as the generators write it, so a run that changes nothing leaves nothing to commit.
 
 The build uses the configuration cache, parallel execution and the build cache (`gradle.properties`). The Gradle daemon runs on the Java in `gradle/gradle-daemon-jvm.properties`, which IntelliJ and `gradlew` download if missing.
 
@@ -117,7 +119,7 @@ When the token expires, the release fails at that step: create a new one and rep
 
 All actions are pinned by commit SHA. Dependabot keeps them and the Gradle wrapper current on every branch listed in `.github/dependabot.yml`.
 
-**`build.yml`** builds every push and pull request, and uploads the jars as an artifact. It reads the jar names, the loaders and both Java versions from the branch itself (it installs the JDK the mod is compiled for and the one Gradle runs on), so it is the same file on every branch. It also publishes:
+**`build.yml`** builds every push, whatever the branch is called, and every pull request from a fork (one from a branch of this repository was already built by its push, and shows that run), and uploads the jars as an artifact. It reads the jar names, the loaders and both Java versions from the branch itself (it installs the JDK the mod is compiled for and the one Gradle runs on), so it is the same file on every branch. It also publishes:
 
 | To | When | Needs |
 |---|---|---|
