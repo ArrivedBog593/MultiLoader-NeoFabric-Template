@@ -47,6 +47,7 @@ common/        the shared code: compiled against plain Minecraft (NeoForm)
 fabric/        Fabric entry points, Fabric-only mixins, fabric.mod.json
 neoforge/      NeoForge entry points, NeoForge-only mixins, neoforge.mods.toml
 changelogs/    one changelog-<version>.md per release (read by the workflows)
+scripts/       check-branches.sh: checks the shared files match on every branch
 run/           game directories of the dev runs (not in git)
 ```
 
@@ -146,4 +147,15 @@ The issue templates and `dependabot.yml` only take effect on the repository's de
 2. In `gradle.properties`, update `minecraft_version`, `minecraft_version_range`, `neo_form_version`, `neo_version`, `neo_version_range` and `fabric_api_version`, plus Parchment where it applies. Then update the minimum loader and Mixin versions as described above. The NeoForge MDK generator (neoforged.net/mod-generator) and the Fabric example mod's branch for that version are good references for what changed.
 3. If the Java version changes, update `java_version` and the `compatibilityLevel` in the three `*.mixins.json`. If it ever goes past the daemon's, also update `gradle/gradle-daemon-jvm.properties` (`./gradlew updateDaemonJvm --jvm-version=<n>`).
 4. Bump Loom and ModDevGradle in the root `build.gradle` if the new version needs them.
-5. Add the branch to `.github/dependabot.yml` and to the version dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml` on the default branch.
+5. Add the branch to `.github/dependabot.yml` and to the version dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml`. GitHub reads both from the default branch only, but keep them the same on every branch, like every shared file (see below).
+
+## Keeping the branches in sync
+
+Everything but what a Minecraft version changes is the same on every branch: the workflows, `build-logic/`, this README, the git rules, the Gradle wrapper, the changelogs. Make a change to those on one branch, commit it, and `git cherry-pick` it onto the others. Then, from any branch:
+
+```
+scripts/check-branches.sh          # each branch in .github/dependabot.yml
+scripts/check-branches.sh --diff   # with the differences themselves
+```
+
+It lists every shared file that differs between the branch checked out and the others, and exits with an error if one does. What each branch may change for its version (`gradle.properties`, the build scripts of the modules, and their `src/`) is listed at the top of the script. On Windows, run it in Git Bash.
