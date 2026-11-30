@@ -28,7 +28,7 @@ From 1.21.11 on, `neoforge.mods.toml` has no `modLoader` and `loaderVersion`, as
 2. Fill in the `mod_*` keys in `gradle.properties`: id, name, version, group, authors, license, description and links.
 3. Rename the package `com.example.examplemod` in the three modules, and update everything that names it:
    - `Constants.MOD_ID` and `MOD_NAME`;
-   - the `package` in the three `*.mixins.json`;
+   - the `package` in the three `*.mixins.json` (in each module's `src/main/templates/`);
    - both entry points (`main` and `client`) in `fabric/src/main/templates/fabric.mod.json`;
    - both files in `META-INF/services/` (their name and their content).
 4. Rename the files and folders named after the mod id: `examplemod.mixins.json`, `examplemod.fabric.mixins.json`, `examplemod.neoforge.mixins.json` and `common/src/main/resources/assets/examplemod/`.
@@ -70,7 +70,7 @@ The build uses the configuration cache, parallel execution and the build cache (
 
 ## Mod metadata
 
-`fabric.mod.json` and `neoforge.mods.toml` live in `src/main/templates/` and are generated into a source folder by the `generateModMetadata` task. A filter on `processResources` would work too, but IntelliJ cannot model that and warns about it. Placeholders are:
+`fabric.mod.json`, `neoforge.mods.toml` and the three `*.mixins.json` live in `src/main/templates/` and are generated into a source folder by the `generateModMetadata` task. That way the Mixin configs' `compatibilityLevel` is `JAVA_${java_version}`: Mixin reads it when the game loads, as the Java level the mixin classes are written for, so it must follow the Java the mod is compiled for, and now does on its own. A filter on `processResources` would work too, but IntelliJ cannot model that and warns about it. Placeholders are:
 
 - every `mod_*` key in `gradle.properties` (add your own, such as `mod_discord_url`, and use them right away);
 - `minecraft_version`, `minecraft_version_range`, `java_version`, `neo_version`, `neo_version_range`, `loader_version_range`, `fabric_loader_requirement` and `fabric_api_version`.
@@ -145,7 +145,7 @@ The issue templates and `dependabot.yml` only take effect on the repository's de
 
 1. Branch off the newest branch: `NeoFabric/<new version>`.
 2. In `gradle.properties`, update `minecraft_version`, `minecraft_version_range`, `neo_form_version`, `neo_version`, `neo_version_range` and `fabric_api_version`, plus Parchment where it applies. Then update the minimum loader and Mixin versions as described above. The NeoForge MDK generator (neoforged.net/mod-generator) and the Fabric example mod's branch for that version are good references for what changed.
-3. If the Java version changes, update `java_version` and the `compatibilityLevel` in the three `*.mixins.json`. If it ever goes past the daemon's, also update `gradle/gradle-daemon-jvm.properties` (`./gradlew updateDaemonJvm --jvm-version=<n>`).
+3. If the Java version changes, update `java_version`: the jar, the dev runs, the Mixin configs' `compatibilityLevel`, `fabric.mod.json` and the workflows all follow it. If it ever goes past the daemon's, also update `gradle/gradle-daemon-jvm.properties` (`./gradlew updateDaemonJvm --jvm-version=<n>`).
 4. Bump Loom and ModDevGradle in the root `build.gradle` if the new version needs them.
 5. Add the branch to `.github/dependabot.yml` and to the version dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml`. GitHub reads both from the default branch only, but keep them the same on every branch, like every shared file (see below).
 
