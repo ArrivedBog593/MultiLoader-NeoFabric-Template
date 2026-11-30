@@ -57,7 +57,17 @@ configurations {
 
 artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
-    // src/main/resources and src/generated/resources. The generated one need
-    // not exist yet: a missing folder copies nothing.
-    sourceSets.main.resources.srcDirs.each { commonResources it }
+    // src/generated/resources need not exist yet: a missing folder copies
+    // nothing.
+    commonResources file('src/main/resources')
+    commonResources file('src/generated/resources')
+    // The Mixin config made from src/main/templates (multiloader-common.gradle):
+    // builtBy, so the loaders' processResources runs the task first.
+    commonResources(tasks.named('generateModMetadata').map { it.destinationDir }) {
+        builtBy('generateModMetadata')
+    }
 }
+
+// Regenerates the Mixin config on every IDE sync, as neoforge/ does its
+// neoforge.mods.toml.
+neoForge.ideSyncTask tasks.named('generateModMetadata')
