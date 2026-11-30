@@ -56,21 +56,7 @@ loom {
 // No refmap and no remapping: Fabric runs on the same Mojang names the
 // mixins are written in.
 
-// The mcgradleconventions loader attribute (see common/build.gradle).
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
-    configurations.named(variant) {
-        attributes {
-            attribute(loaderAttribute, 'fabric')
-        }
-    }
-}
-sourceSets.configureEach {
-    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
-        configurations.named(variant) {
-            attributes {
-                attribute(loaderAttribute, 'fabric')
-            }
-        }
-    }
-}
+// The mcgradleconventions loader attribute (see multiloader-common.gradle)
+// on Loom's own configurations too: jar-in-jar (include), and
+// modCompileClasspath, which resolves dependencies of its own.
+['includeInternal', 'modCompileClasspath'].each { markLoader(it) }
