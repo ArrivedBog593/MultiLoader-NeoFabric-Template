@@ -40,9 +40,10 @@ From 1.21.11 on, `neoforge.mods.toml` has no `modLoader` and `loaderVersion`, as
 ```
 build-logic/   convention plugins, shared by every module
   multiloader-common.gradle   Java toolchain, repositories, jar naming,
-                              manifest, sources/javadoc jars, publishing
-  multiloader-loader.gradle   compiles common/ into each loader's jar and
-                              generates the mod metadata
+                              manifest, sources/javadoc jars, publishing,
+                              the loader attribute, and the files made from
+                              src/main/templates (generateModMetadata)
+  multiloader-loader.gradle   compiles common/ into each loader's jar
 common/        the shared code: compiled against plain Minecraft (NeoForm)
 fabric/        Fabric entry points, Fabric-only mixins, fabric.mod.json
 neoforge/      NeoForge entry points, NeoForge-only mixins, neoforge.mods.toml
@@ -120,7 +121,7 @@ When the token expires, the release fails at that step: create a new one and rep
 
 ## GitHub Actions
 
-All actions are pinned by commit SHA. Dependabot keeps them and the Gradle wrapper current on every branch listed in `.github/dependabot.yml`.
+All actions are pinned by commit SHA. Dependabot keeps them, the Gradle wrapper, ModDevGradle and Loom current on every branch listed in `.github/dependabot.yml` (the two plugins in one pull request, never a major version; its comments say why, and what to test before merging one).
 
 **`build.yml`** builds every push, whatever the branch is called, and every pull request from a fork (one from a branch of this repository was already built by its push, and shows that run), and uploads the jars as an artifact. It reads the jar names, the loaders and both Java versions from the branch itself (it installs the JDK the mod is compiled for and the one Gradle runs on), so it is the same file on every branch, and it runs on x64 and ARM runners alike. It also publishes:
 
