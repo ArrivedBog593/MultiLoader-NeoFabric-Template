@@ -58,9 +58,9 @@ Each loader has two entry points: one that runs on both sides (`ExampleModFabric
 ## Building and running
 
 - `./gradlew build` builds `fabric/build/libs/<mod_id>-fabric-<version>+mc<minecraft>.jar` and the NeoForge one, plus sources and javadoc jars.
-- The IDE gets run configurations for both loaders: **Fabric Client/Server** and **NeoForge Client/Server/Data/GameTestServer**. Each runs in `run/<minecraft>/<loader>/<side>/` at the root. `run/` is not in git, so all branches share it, but versions and loaders never mix mods or worlds.
+- Both loaders run as Gradle tasks: `:fabric:runClient`/`runServer` and `:neoforge:runClient`/`runServer`/`runData`/`runGameTestServer` (in IntelliJ, from the Gradle tool window; a run started there is saved as a run configuration). NeoForge makes no IntelliJ "Application" run configurations (`disableIdeRun()`): those start Java outside Gradle and, after a clean, miss the files its `prepare*Run` tasks write. Each runs in `run/<minecraft>/<loader>/<side>/` at the root. `run/` is not in git, so all branches share it, but versions and loaders never mix mods or worlds.
 - The client runs always play as `Dev`, so worlds and inventories carry over between runs.
-- After deleting `run/`, or on a fresh clone, sync Gradle in IntelliJ before starting a NeoForge run: its run configurations start Java directly, and IntelliJ refuses one whose folder is missing. The sync makes every run's folder (`makeRunDirectories`). Fabric's runs go through Gradle, which makes theirs.
+- Every run makes its own folder when it starts, so `run/` can be deleted, and a fresh clone needs nothing before the first run.
 - Both dev servers start without touching a file: NeoForge takes the EULA as agreed and turns `online-mode` off in its dev environment by itself, and Fabric's `runServer` does the same first through `prepareServerRun`. `online-mode=false` lets in the dev clients, which have no Mojang account behind them. A real server still asks for both.
 - To test against other mods, drop their jars into the run's `mods/` folder. On the 1.21.x branches, Fabric Loader remaps them on the fly.
 - Or declare them with `localRuntime`: in the dev runs, but never in the published metadata. On Fabric it comes with Loom (`modLocalRuntime` on 1.21.x); on NeoForge it is set up as in the MDK.
