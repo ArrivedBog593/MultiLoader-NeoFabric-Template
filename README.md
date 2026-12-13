@@ -15,6 +15,7 @@ Every branch has the same layout and the same build logic; they differ in `gradl
 | `NeoFabric/26.1.2` | 26.1.2 | 25 / 25 | 26.1.2.129 | 0.20.1 | `net.fabricmc.fabric-loom` | no |
 | `NeoFabric/26.2` | 26.2 | 25 / 25 | 26.2.0.95 | 0.20.1 | `net.fabricmc.fabric-loom` | no |
 | `NeoFabric/26.3` | 26.3 | 25 / 25 | 26.3.0.115 | 0.20.1 | `net.fabricmc.fabric-loom` | no |
+| `NeoFabric/26.4` | 26.4 | 25 / 25 | 26.4.0.25-beta | 0.20.1 | `net.fabricmc.fabric-loom` | no |
 
 Since 26.1 Minecraft ships unobfuscated: Fabric runs on Mojang's names, so the 26.x branches use the Loom that neither maps nor remaps, with no mappings, no `mod*` configurations (`modImplementation` becomes `implementation`) and no Parchment (parameter names are included). The 1.21.x branches use `net.fabricmc.fabric-loom-remap`, the same Loom under the name that remaps, as the official [Fabric example mod](https://github.com/FabricMC/fabric-example-mod) does.
 
