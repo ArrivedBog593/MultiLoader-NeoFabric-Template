@@ -19,7 +19,10 @@ dependencies {
     //
     // Without full Fabric API, single modules can be bundled jar-in-jar, as
     // Sodium does; players then install nothing extra, and with Fabric API
-    // present the loader picks the newer copy of each module:
+    // present the loader picks the newer copy of each module. include() adds only
+    // the module it names: add every module in its fabric.mod.json "depends"
+    // too, or the game refuses to start for players without Fabric API. Check
+    // them again when fabric_api_version changes, with nothing else in mods/:
     // include(modImplementation(fabricApi.module('fabric-api-base', fabric_api_version)))
 }
 
