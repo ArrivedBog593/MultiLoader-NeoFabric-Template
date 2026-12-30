@@ -35,7 +35,7 @@ From 1.21.11 on, `neoforge.mods.toml` has no `modLoader` and `loaderVersion`, as
 4. Rename the files and folders named after the mod id: `examplemod.mixins.json`, `examplemod.fabric.mixins.json`, `examplemod.neoforge.mixins.json` and `common/src/main/resources/assets/examplemod/`.
 5. Replace `LICENSE` (the template's own, CC0) with your mod's, and `assets/<mod_id>/icon.png` with your icon.
 6. Do the same on every branch you keep. Delete the branches you don't need.
-7. When the mod is ready for its first release, create the variable `RELEASES` with the value `true` in the repository's **Settings → Secrets and variables → Actions**. Until then every push is only built (see [Releasing](#releasing)).
+7. Push as often as you like: nothing is published until a commit message asks for it (see [Releasing](#releasing)).
 
 ## Layout
 
@@ -131,16 +131,16 @@ It builds every push, whatever the branch is called, and every pull request from
 
 ### Releasing
 
-To release, change `mod_version`, write `changelogs/changelog-<version>.md` and push both together. There is no tag to make by hand. With the `RELEASES` variable set to `true`, a push to a `NeoFabric/`, `NeoForge/` or `Fabric/` branch whose `mod_version` has no GitHub Release yet:
+A push is only built. To release, set `mod_version`, write `changelogs/changelog-<version>.md` and put `[release]` in the message of the last commit you push, on a `NeoFabric/`, `NeoForge/` or `Fabric/` branch (or use **Actions → Build and release → Run workflow**). There is no tag to make by hand. If that `mod_version` has no GitHub Release yet, the workflow:
 
 1. Checks, before building, that the changelog exists and that no other commit has the tag.
 2. Builds the jars, once. If the `MAVEN_URL` variable is set, it also publishes to that Maven repository, with the `MAVEN_USERNAME` and `MAVEN_PASSWORD` secrets if it needs them.
 3. Creates the tag `v<mod_version>+mc<minecraft_version>` (`v1.0.0+mc1.21.1`) and a GitHub Release with the jars, using the changelog as its text. A hyphen in the version (`1.0.0-beta.1`) marks a prerelease.
 4. If the `MAVEN_PAGES_REPO` variable is set, publishes to that Maven repository on GitHub Pages (see above). A version already there is left as it was. Releases pushing there at the same moment (other mods, or this one on every branch at once) never lose each other's versions.
 
-Without `RELEASES`, nothing is released: a new mod can be pushed before it is ready. With it, do not push a new `mod_version` until you want it out.
+The words count anywhere in the message, so do not write them in one that should not publish. A commit that only changes documentation, or nothing, does not start the workflow; one that changes a changelog does.
 
-The released jars also go to:
+These release in the same way, and also upload the released jars:
 
 | To | When | Needs |
 |---|---|---|
