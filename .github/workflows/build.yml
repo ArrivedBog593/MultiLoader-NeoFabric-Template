@@ -1,18 +1,18 @@
 name: Build and release
 
-# Builds every push, and publishes what is new:
+# Builds every push, and nothing else. To publish, write one of these in the
+# message of the last commit pushed, or run it by hand:
 #
-#  - A mod_version that has no GitHub Release yet is released: the tag
+#  - [release] releases mod_version, if it has no GitHub Release yet: the tag
 #    v<mod_version>+mc<minecraft_version>, a GitHub Release with the jars and
 #    changelogs/changelog-<mod_version>.md as its text, and every module on
 #    Maven (to the repository in the MAVEN_URL variable, if it is set, and to
-#    the GitHub Pages one in MAVEN_PAGES_REPO, if that is). So to release,
-#    change mod_version, write its changelog and push both together.
-#    Only with the RELEASES variable of the repository set to true: without it
-#    nothing is released, so a new mod can be pushed before it is ready.
-#  - [curseforge] in the message of the last commit pushed uploads that release
-#    to CurseForge, and [modrinth] to Modrinth. [curseforge beta] and
+#    the GitHub Pages one in MAVEN_PAGES_REPO, if that is).
+#  - [curseforge] does the same and uploads the jars of that release to
+#    CurseForge, and [modrinth] to Modrinth. [curseforge beta] and
 #    [curseforge alpha] set the release type.
+#
+# Anywhere in the message counts: do not write them to talk about them.
 #
 # What is already published is never published again, so any run can be
 # repeated.
@@ -25,8 +25,8 @@ on:
   push:
     branches:
       - "**"
-    # Everything but the documentation. A changelog does count: a release that
-    # stopped because it was missing goes on once it is pushed.
+    # Everything but the documentation. A changelog does count: it can be the
+    # last commit before a release.
     paths:
       - "**"
       - "!**.md"
@@ -35,7 +35,7 @@ on:
   pull_request:
   # Run by hand (Actions > Build and release > Run workflow) to publish what is
   # already pushed: an empty [curseforge] commit changes no files, so nothing
-  # runs. It also releases a version that has no release yet, as a push does.
+  # runs. With both on "none" it only releases, as [release] does.
   workflow_dispatch:
     inputs:
       curseforge:
@@ -107,10 +107,16 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASES: ${{ vars.RELEASES }}
           MAVEN_PAGES_REPO: ${{ vars.MAVEN_PAGES_REPO }}
           MOD_VERSION: ${{ steps.gradle_props.outputs.mod_version }}
           MC: ${{ steps.gradle_props.outputs.minecraft_version }}
+          # The publish-curseforge and publish-modrinth jobs look for theirs in
+          # the same way, so that what they upload is always released.
+          PUBLISH: >-
+            ${{ github.event_name == 'workflow_dispatch'
+            || contains(github.event.head_commit.message, '[release]')
+            || contains(github.event.head_commit.message, '[curseforge')
+            || contains(github.event.head_commit.message, '[modrinth') }}
         run: |
           set -euo pipefail
           # Both numbers: the Minecraft version tells the branches apart, which
@@ -121,7 +127,7 @@ jobs:
 
           # Only the version branches release: another one (a feature, a pull
           # request of Dependabot) is only built.
-          case "$RELEASES:$GITHUB_EVENT_NAME:$GITHUB_REF" in
+          case "$PUBLISH:$GITHUB_EVENT_NAME:$GITHUB_REF" in
             true:push:refs/heads/NeoFabric/* | true:workflow_dispatch:refs/heads/NeoFabric/* | \
             true:push:refs/heads/NeoForge/* | true:workflow_dispatch:refs/heads/NeoForge/* | \
             true:push:refs/heads/Fabric/* | true:workflow_dispatch:refs/heads/Fabric/*)
@@ -480,7 +486,7 @@ jobs:
           MOD_ID: ${{ needs.build.outputs.mod_id }}
         run: |
           gh release download "$TAG" --dir dist --pattern "$MOD_ID-$LOADER-*.jar" \
-            || { echo "::error::$TAG has no GitHub Release with a $LOADER jar: only a released version is published (is the RELEASES variable set to true?)."; exit 1; }
+            || { echo "::error::$TAG has no GitHub Release with a $LOADER jar: only a released version is published."; exit 1; }
 
       - name: Publish to CurseForge
         env:
@@ -618,7 +624,7 @@ jobs:
           MOD_ID: ${{ needs.build.outputs.mod_id }}
         run: |
           gh release download "$TAG" --dir dist --pattern "$MOD_ID-$LOADER-*.jar" \
-            || { echo "::error::$TAG has no GitHub Release with a $LOADER jar: only a released version is published (is the RELEASES variable set to true?)."; exit 1; }
+            || { echo "::error::$TAG has no GitHub Release with a $LOADER jar: only a released version is published."; exit 1; }
 
       - name: Publish to Modrinth
         env:
