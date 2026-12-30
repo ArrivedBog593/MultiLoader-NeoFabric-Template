@@ -64,7 +64,7 @@ updates:
     directory: "/"
     target-branch: "NeoFabric/26.1.2"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     commit-message:
       prefix: "chore"
     groups:
