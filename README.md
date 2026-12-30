@@ -35,6 +35,7 @@ From 1.21.11 on, `neoforge.mods.toml` has no `modLoader` and `loaderVersion`, as
 4. Rename the files and folders named after the mod id: `examplemod.mixins.json`, `examplemod.fabric.mixins.json`, `examplemod.neoforge.mixins.json` and `common/src/main/resources/assets/examplemod/`.
 5. Replace `LICENSE` (the template's own, CC0) with your mod's, and `assets/<mod_id>/icon.png` with your icon.
 6. Do the same on every branch you keep. Delete the branches you don't need.
+7. When the mod is ready for its first release, create the variable `RELEASES` with the value `true` in the repository's **Settings → Secrets and variables → Actions**. Until then every push is only built (see [Releasing](#releasing)).
 
 ## Layout
 
@@ -48,7 +49,7 @@ build-logic/   convention plugins, shared by every module
 common/        the shared code: compiled against plain Minecraft (NeoForm)
 fabric/        Fabric entry points, Fabric-only mixins, fabric.mod.json
 neoforge/      NeoForge entry points, NeoForge-only mixins, neoforge.mods.toml
-changelogs/    one changelog-<version>.md per release (read by the workflows)
+changelogs/    one changelog-<version>.md per release (read by the workflow)
 scripts/       check-branches.sh: checks the shared files match on every branch
 run/           game directories of the dev runs (not in git)
 ```
@@ -110,7 +111,7 @@ Every variant carries the `io.github.mcgradleconventions.loader` attribute (`com
 
 ### A Maven repository on GitHub Pages
 
-A Maven repository is only files in folders, so a public GitHub repository served by GitHub Pages can be one, for free, and for every mod you make: each mod has its own folders, by group and artifact id. `release.yml` fills it on each release. Once:
+A Maven repository is only files in folders, so a public GitHub repository served by GitHub Pages can be one, for free, and for every mod you make: each mod has its own folders, by group and artifact id. The `maven` job of the workflow fills it on each release. Once:
 
 1. Create a public repository, for example `<you>/maven`, with a README so it is not empty.
 2. In its **Settings → Pages**, deploy from the branch `main`, folder `/ (root)`. It is served at `https://<you>.github.io/maven/`.
@@ -118,31 +119,41 @@ A Maven repository is only files in folders, so a public GitHub repository serve
 
 Then, in each mod's repository, under **Settings → Secrets and variables → Actions**: the secret `MAVEN_PAGES_TOKEN` (that token) and the variable `MAVEN_PAGES_REPO` (`<you>/maven`). Mods depending on yours declare `maven { url = "https://<you>.github.io/maven" }` and ask for `<mod_group_id>:<mod_id>-<loader>:<mod_version>+mc<minecraft_version>`.
 
-When the token expires, the release fails at that step: create a new one and replace the secret in each mod.
+When the token expires, the `maven` job fails, with the GitHub Release already made: create a new one, replace the secret in each mod and re-run the failed job.
 
 ## GitHub Actions
 
 All actions are pinned by commit SHA. Dependabot keeps them, the Gradle wrapper, ModDevGradle and Loom current on every branch listed in `.github/dependabot.yml` (the two plugins in one pull request, never a major version; its comments say why, and what to test before merging one).
 
-**`build.yml`** builds every push, whatever the branch is called, and every pull request from a fork (one from a branch of this repository was already built by its push, and shows that run), and uploads the jars as an artifact. It reads the jar names, the loaders and both Java versions from the branch itself (it installs the JDK the mod is compiled for and the one Gradle runs on), so it is the same file on every branch, and it runs on x64 and ARM runners alike. It also publishes:
+One workflow, **`build.yml`** (Build and release), does everything, in separate jobs that share one build: the jars that were built are the ones that go to every site. Only the jobs that publish can write to the repository; Gradle never runs next to a token that can.
+
+It builds every push, whatever the branch is called, and every pull request from a fork (one from a branch of this repository was already built by its push, and shows that run), and uploads the jars as an artifact. It reads the jar names, the loaders and both Java versions from the branch itself (it installs the JDK the mod is compiled for and the one Gradle runs on), so it is the same file on every branch, and it runs on x64 and ARM runners alike.
+
+### Releasing
+
+To release, change `mod_version`, write `changelogs/changelog-<version>.md` and push both together. There is no tag to make by hand. With the `RELEASES` variable set to `true`, a push to a `NeoFabric/`, `NeoForge/` or `Fabric/` branch whose `mod_version` has no GitHub Release yet:
+
+1. Checks, before building, that the changelog exists and that no other commit has the tag.
+2. Builds the jars, once. If the `MAVEN_URL` variable is set, it also publishes to that Maven repository, with the `MAVEN_USERNAME` and `MAVEN_PASSWORD` secrets if it needs them.
+3. Creates the tag `v<mod_version>+mc<minecraft_version>` (`v1.0.0+mc1.21.1`) and a GitHub Release with the jars, using the changelog as its text. A hyphen in the version (`1.0.0-beta.1`) marks a prerelease.
+4. If the `MAVEN_PAGES_REPO` variable is set, publishes to that Maven repository on GitHub Pages (see above). A version already there is left as it was. Releases pushing there at the same moment (other mods, or this one on every branch at once) never lose each other's versions.
+
+Without `RELEASES`, nothing is released: a new mod can be pushed before it is ready. With it, do not push a new `mod_version` until you want it out.
+
+The released jars also go to:
 
 | To | When | Needs |
 |---|---|---|
 | CurseForge | `[curseforge]`, `[curseforge beta]` or `[curseforge alpha]` in the commit message, or a manual run | secret `CURSEFORGE_TOKEN`, variable `CURSEFORGE_PROJECT_ID` |
 | Modrinth | `[modrinth]`, `[modrinth beta]` or `[modrinth alpha]` in the commit message, or a manual run | secret `MODRINTH_TOKEN`, variable `MODRINTH_PROJECT_ID` |
 
+- They wait for the release, and upload its jars: a version without a GitHub Release is not uploaded.
 - Each loader is uploaded separately, with its own dependencies. Fabric API is required on Fabric; edit `RELATIONS` / `DEPENDENCIES` in the workflow for more.
-- The changelog is the part of `changelogs/changelog-<version>.md` above the first `---`. Without that file, it is the body of the commit message.
+- The changelog is the part of `changelogs/changelog-<version>.md` above the first `---`.
 - A `curseforge-<loader>-<mc>-<version>` or `modrinth-...` tag marks each upload, so a re-run never uploads the same file twice.
 - CurseForge files are tagged Client and Server by default (`CURSEFORGE_SIDES`).
 
-**`release.yml`** runs on a tag such as `v1.0.0+mc1.21.1`:
-
-1. It checks that the tag matches the branch's `mod_version` and `minecraft_version`, and that `changelogs/changelog-1.0.0.md` exists.
-2. It builds the jars, once: the Maven steps below publish what that build made.
-3. If the `MAVEN_URL` variable is set, it publishes to Maven, with the `MAVEN_USERNAME` and `MAVEN_PASSWORD` secrets if the repository needs them.
-4. If the `MAVEN_PAGES_REPO` variable is set, it publishes to that Maven repository on GitHub Pages (see above). A version already there is left as it was, so a re-run skips it. Releases pushing there at the same moment (other mods, or this one tagged on every branch at once) never lose each other's versions: a refused push publishes again on top of what the others published. Gradle never sees the token.
-5. It creates a GitHub Release with the jars, using the changelog as its text. A hyphen in the version (`1.0.0-beta.1`) marks a prerelease. It does even if a Maven step failed: the run still fails, to be re-run.
+Nothing already published is published again, so any run can be repeated.
 
 The issue templates and `dependabot.yml` only take effect on the repository's default branch.
 
